@@ -6,8 +6,8 @@ async function getSession(report) {
       const ort = await import('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs');
       ort.env.wasm.numThreads = 1;
       ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
-      report('Downloading compact AI model…');
-      const response = await fetch('./model/u2netp.onnx');
+      report('Downloading compact AI modelï¿½');
+      const response = await fetch('./model/silueta.onnx');
       if (!response.ok) throw new Error('Could not download the AI model.');
       const model = await response.arrayBuffer();
       report('Starting AI modelâ€¦');
