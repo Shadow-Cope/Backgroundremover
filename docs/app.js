@@ -101,7 +101,7 @@ byId('remove').addEventListener('click', async () => {
     byId('download').hidden = false;
     byId('remove').hidden = true;
     status.textContent = 'Background removed.';
-  } catch (error) {status.textContent = error.message || 'Could not connect to the local server.';}
+  } catch (error) {status.textContent = 'Browser processing failed: ' + String(error?.message || error);}
   finally {
     busy = false;
     byId('remove').disabled = false;

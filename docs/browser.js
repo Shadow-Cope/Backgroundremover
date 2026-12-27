@@ -10,15 +10,20 @@ async function getSession(report) {
       if (!manifestResponse.ok) throw new Error('Could not load model manifest.');
       const parts = await manifestResponse.json();
       const model = new Uint8Array(parts.reduce((sum, p) => sum + p.size, 0));
-      let offset = 0;
-      for (const part of parts) {
-        report('Downloading AI model… ' + Math.round(offset / model.length * 100) + '%');
-        const response = await fetch('./model/' + part.name);
-        if (!response.ok) throw new Error('Could not download the AI model.');
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        if (bytes.length !== part.size) throw new Error('Incomplete model download.');
-        model.set(bytes, offset);
-        offset += bytes.length;
+      let downloaded = 0;
+      const offsets = [];
+      let cursor = 0;
+      for (const part of parts) { offsets.push(cursor); cursor += part.size; }
+      for (let start=0; start<parts.length; start+=4) {
+        await Promise.all(parts.slice(start,start+4).map(async (part,j) => {
+          const response = await fetch('./model/' + part.name);
+          if (!response.ok) throw new Error('Could not download the AI model.');
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          if (bytes.length !== part.size) throw new Error('Incomplete model download.');
+          model.set(bytes, offsets[start+j]);
+          downloaded += bytes.length;
+          report('Downloading AI model� ' + Math.round(downloaded / model.length * 100) + '%');
+        }));
       }
       report('Starting AI model…');
       const session = await ort.InferenceSession.create(model, {executionProviders: ['wasm']});

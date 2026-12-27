@@ -40,3 +40,7 @@ html = re.sub(r'<div class="presets".*?</div>', '', html, flags=re.S)
 html = html.replace('id="shift" type=', 'id="shift" type=')
 html = html.replace('</body>', '<div hidden><input id="shift" value="0"><output id="shift-value"></output><input id="refine" type="checkbox"><input id="clean" type="checkbox"></div></body>')
 page.write_text(html, encoding="utf-8")
+
+page.write_text(page.read_text(encoding="utf-8").replace('./browser.js"', './browser.js?v=2"').replace('./app.js"', './app.js?v=2"'), encoding="utf-8")
+appfile = out / "app.js"
+appfile.write_text(appfile.read_text(encoding="utf-8").replace("error.message || 'Could not connect to the local server.'", "'Browser processing failed: ' + String(error?.message || error)"), encoding="utf-8")
