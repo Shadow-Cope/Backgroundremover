@@ -2,3 +2,4 @@
 __pycache__/
 *.pyc
 models/
+pages/u2net.onnx

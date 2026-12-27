@@ -6,10 +6,23 @@ async function getSession(report) {
       const ort = await import('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs');
       ort.env.wasm.numThreads = 1;
       ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
-      report('Downloading compact AI modelï¿½');
-      const response = await fetch('./model/silueta.onnx');
-      if (!response.ok) throw new Error('Could not download the AI model.');
-      const model = await response.arrayBuffer();
+      const manifest = await fetch('./model/manifest.json');
+      if (!manifest.ok) throw new Error('Could not load model manifest.');
+      const parts = await manifest.json();
+      const model = new Uint8Array(parts.reduce((sum,p) => sum+p.size,0));
+      let offset=0, downloaded=0;
+      const offsets=parts.map(p => {const n=offset; offset+=p.size; return n;});
+      for (let i=0;i<parts.length;i+=4) {
+        await Promise.all(parts.slice(i,i+4).map(async (p,j) => {
+          const r=await fetch('./model/'+p.name);
+          if (!r.ok) throw new Error('Could not download model.');
+          const bytes=new Uint8Array(await r.arrayBuffer());
+          if (bytes.length!==p.size) throw new Error('Incomplete model download.');
+          model.set(bytes,offsets[i+j]);
+          downloaded+=bytes.length;
+          report('Downloading AI model… '+Math.round(downloaded/model.length*100)+'%');
+        }));
+      }
       report('Starting AI modelâ€¦');
       const session = await ort.InferenceSession.create(model, {executionProviders: ['wasm']});
       return {ort, session};
